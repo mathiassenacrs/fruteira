@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gerenciamento - Fruteira</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Modal backdrop animation */
+        .modal-backdrop {
+            transition: opacity 0.25s ease-in-out;
+        }
+
+        .modal-content {
+            transition: transform 0.25s ease-in-out, opacity 0.25s ease-in-out;
+        }
+
+        .modal-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-hidden .modal-content {
+            transform: scale(0.95) translateY(-10px);
+        }
+
+        /* Custom scrollbar for table */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased bg-slate-50 flex flex-col justify-between">
+
+    <!-- Main Container -->
+    <div class="max-w-5xl w-full mx-auto p-4 sm:p-6 md:p-8 flex-grow">
+        
+        <!-- Header Banner -->
+        <header class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-6 mb-6 text-white shadow-lg shadow-emerald-900/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl shadow-inner">
+                    🍎
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">Hortifruti & Fruteira</h1>
+                    <p class="text-emerald-100 text-sm">Painel Interativo de Controle de Estoque (CRUD)</p>
+                </div>
+            </div>
+
+            <!-- Total Quick Summary Badges -->
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20 text-center flex-1 md:flex-none">
+                    <span class="block text-xs text-emerald-100 uppercase tracking-wider font-medium">Itens</span>
+                    <span id="stat-total-items" class="text-lg font-bold">0</span>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20 text-center flex-1 md:flex-none">
+                    <span class="block text-xs text-emerald-100 uppercase tracking-wider font-medium">Estoque</span>
+                    <span id="stat-total-qty" class="text-lg font-bold">0</span>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20 text-center flex-1 md:flex-none">
+                    <span class="block text-xs text-emerald-100 uppercase tracking-wider font-medium">Valor Total</span>
+                    <span id="stat-total-value" class="text-lg font-bold">R$ 0,00</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Card Section -->
+        <main class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            
+            <!-- Search & Filters Toolbar -->
+            <div class="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row gap-4 items-center justify-between">
+                <div class="relative w-full sm:w-80">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Buscar por nome ou letra..." 
+                        class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-sm"
+                    >
+                </div>
+                <span id="search-counter" class="text-xs font-medium text-slate-500 bg-slate-200/60 px-3 py-1.5 rounded-full">
+                    Exibindo todos os produtos
+                </span>
+            </div>
+
+            <!-- Table Section -->
+            <div class="overflow-x-auto min-h-[250px]">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100/70 border-b border-slate-200 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                            <th scope="col" class="py-3.5 px-6">Nome do Produto</th>
+                            <th scope="col" class="py-3.5 px-6 text-center">Quantidade</th>
+                            <th scope="col" class="py-3.5 px-6 text-right">Valor (R$)</th>
+                            <th scope="col" class="py-3.5 px-6 text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Linhas geradas dinamicamente pelo JavaScript -->
+                    </tbody>
+                </table>
+
+                <!-- Empty State Message -->
+                <div id="empty-state" class="hidden py-12 text-center">
+                    <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400 text-2xl">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                    </div>
+                    <p class="text-slate-600 font-medium">Nenhum produto encontrado</p>
+                    <p class="text-slate-400 text-xs mt-1">Tente ajustar sua busca ou adicione um novo produto.</p>
+                </div>
+            </div>
+
+            <!-- Footer Toolbar with "+ Criar Novo" Button -->
+            <div class="p-4 sm:p-6 bg-slate-50/50 border-t border-slate-100 flex justify-center sm:justify-end">
+                <button 
+                    id="btn-open-create" 
+                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium px-6 py-3 rounded-xl shadow-md shadow-emerald-600/20 transition-all transform active:scale-95 cursor-pointer"
+                >
+                    <i class="fa-solid fa-plus text-sm"></i>
+                    <span>Criar Novo Produto</span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Window (Usado tanto para Cadastrar quanto para Editar) -->
+    <div id="product-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop bg-slate-900/60 backdrop-blur-sm modal-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-md overflow-hidden modal-content">
+            
+            <!-- Modal Header -->
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="modal-title" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-emerald-600"></i>
+                    Cadastrar Produto
+                </h3>
+                <button id="btn-close-modal" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-lg hover:bg-slate-200/60 flex items-center justify-center transition-all">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="product-form" class="p-6 space-y-4">
+                <!-- ID oculta para controlar edição -->
+                <input type="hidden" id="edit-index" value="-1">
+
+                <!-- Campo Nome -->
+                <div>
+                    <label for="input-nome" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Nome do Produto</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                            <i class="fa-solid fa-apple-whole"></i>
+                        </span>
+                        <input 
+                            type="text" 
+                            id="input-nome" 
+                            required
+                            placeholder="Ex: Maçã Fuji" 
+                            class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                        >
+                    </div>
+                </div>
+
+                <!-- Campo Quantidade -->
+                <div>
+                    <label for="input-quantidade" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Quantidade</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none">
+                            <i class="fa-solid fa-cubes"></i>
+                        </span>
+                        <input 
+                            type="number" 
+                            id="input-quantidade" 
+                            min="0" 
+                            step="1"
+                            required
+                            placeholder="Ex: 15" 
+                            class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                        >
+                    </div>
+                </div>
+
+                <!-- Campo Valor (R$) -->
+                <div>
+                    <label for="input-valor" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Valor Unitário (R$)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-medium text-xs pointer-events-none">
+                            R$
+                        </span>
+                        <input 
+                            type="number" 
+                            id="input-valor" 
+                            min="0" 
+                            step="0.01"
+                            required
+                            placeholder="0.00" 
+                            class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                        >
+                    </div>
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100 mt-6">
+                    <button 
+                        type="button" 
+                        id="btn-cancel-modal" 
+                        class="px-4 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium rounded-xl text-sm transition-all"
+                    >
+                        Cancelar
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-medium rounded-xl text-sm shadow-md shadow-emerald-600/20 transition-all"
+                    >
+                        Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal (Sem alert/confirm) -->
+    <div id="delete-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop bg-slate-900/60 backdrop-blur-sm modal-hidden">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-sm p-6 text-center modal-content">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h4 class="text-lg font-bold text-slate-800 mb-1">Excluir Produto?</h4>
+            <p class="text-sm text-slate-500 mb-6">Tem certeza que deseja remover "<span id="delete-product-name" class="font-semibold text-slate-700"></span>" da fruteira?</p>
+            <div class="flex items-center gap-3">
+                <button id="btn-cancel-delete" class="flex-1 py-2.5 border border-slate-300 rounded-xl text-slate-700 font-medium text-sm hover:bg-slate-100 transition-all">
+                    Cancelar
+                </button>
+                <button id="btn-confirm-delete" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-xl text-sm shadow-md shadow-rose-600/20 transition-all">
+                    Sim, Excluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Footer Credit -->
+    <footer class="text-center py-4 text-xs text-slate-400">
+        Exercício Prático POO • Classe Fruteira & DOM JavaScript
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        /**
+         * Classe Fruteira (Lógica de Negócio / POO)
+         * Responsável por gerenciar o array de produtos e fornecer métodos CRUD.
+         */
+        class Fruteira {
+            constructor() {
+                // Tenta carregar os dados salvos do localStorage ou inicializa com valores padrão
+                const dadosSalvos = localStorage.getItem('fruteira_produtos');
+                if (dadosSalvos) {
+                    try {
+                        this.produtos = JSON.parse(dadosSalvos);
+                    } catch (e) {
+                        this.produtos = this.getDadosIniciais();
+                    }
+                } else {
+                    this.produtos = this.getDadosIniciais();
+                }
+            }
+
+            // Produtos iniciais de exemplo
+            getDadosIniciais() {
+                return [
+                    { nome: 'Maçã', quantidade: 15, valor: 4.50 },
+                    { nome: 'Banana', quantidade: 30, valor: 3.00 },
+                    { nome: 'Mamão', quantidade: 8, valor: 6.20 },
+                    { nome: 'Laranja', quantidade: 25, valor: 3.80 },
+                    { nome: 'Uva Niágara', quantidade: 12, valor: 8.50 }
+                ];
+            }
+
+            // Persiste no localStorage
+            salvarNoStorage() {
+                localStorage.setItem('fruteira_produtos', JSON.stringify(this.produtos));
+            }
+
+            /**
+             * Retorna a lista completa de produtos cadastrados.
+             */
+            listarTudo() {
+                return this.produtos;
+            }
+
+            /**
+             * Adiciona um novo produto ao array.
+             */
+            criarNovo(nome, quantidade, valor) {
+                const novoProduto = {
+                    nome: nome.trim(),
+                    quantidade: Number(quantidade),
+                    valor: Number(valor)
+                };
+                this.produtos.push(novoProduto);
+                this.salvarNoStorage();
+                return novoProduto;
+            }
+
+            /**
+             * Atualiza as informações do produto especificado pelo índice.
+             */
+            editar(index, novoNome, novaQuantidade, novoValor) {
+                if (index >= 0 && index < this.produtos.length) {
+                    this.produtos[index] = {
+                        nome: novoNome.trim(),
+                        quantidade: Number(novaQuantidade),
+                        valor: Number(novoValor)
+                    };
+                    this.salvarNoStorage();
+                    return true;
+                }
+                return false;
+            }
+
+            /**
+             * Remove o produto especificado do array.
+             */
+            deletar(index) {
+                if (index >= 0 && index < this.produtos.length) {
+                    const removido = this.produtos.splice(index, 1);
+                    this.salvarNoStorage();
+                    return removido;
+                }
+                return null;
+            }
+
+            /**
+             * Filtra e retorna os produtos cujo nome contenha o termo pesquisado
+             * ou comece com a letra digitada (ignora maiúsculas/minúsculas).
+             */
+            buscarPorNomeOuLetra(termo) {
+                const termoNormalizado = termo.trim().toLowerCase();
+                if (!termoNormalizado) {
+                    return this.listarTudo();
+                }
+
+                return this.produtos.filter(p => 
+                    p.nome.toLowerCase().includes(termoNormalizado)
+                );
+            }
+        }
+
+        // Instância principal da classe Fruteira
+        const minhaFruteira = new Fruteira();
+
+        // Elementos do DOM
+        const tableBody = document.getElementById('table-body');
+        const emptyState = document.getElementById('empty-state');
+        const searchInput = document.getElementById('search-input');
+        const searchCounter = document.getElementById('search-counter');
+
+        // Stats Elements
+        const statTotalItems = document.getElementById('stat-total-items');
+        const statTotalQty = document.getElementById('stat-total-qty');
+        const statTotalValue = document.getElementById('stat-total-value');
+
+        // Modal Form Elements
+        const productModal = document.getElementById('product-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const productForm = document.getElementById('product-form');
+        const editIndexInput = document.getElementById('edit-index');
+        const inputNome = document.getElementById('input-nome');
+        const inputQuantidade = document.getElementById('input-quantidade');
+        const inputValor = document.getElementById('input-valor');
+        const btnOpenCreate = document.getElementById('btn-open-create');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnCancelModal = document.getElementById('btn-cancel-modal');
+
+        // Delete Modal Elements
+        const deleteModal = document.getElementById('delete-modal');
+        const deleteProductName = document.getElementById('delete-product-name');
+        const btnConfirmDelete = document.getElementById('btn-confirm-delete');
+        const btnCancelDelete = document.getElementById('btn-cancel-delete');
+        let indexParaDeletar = null;
+
+        /**
+         * Formata número para moeda brasileira (R$)
+         */
+        function formatarMoeda(valor) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+        }
+
+        /**
+         * Atualiza os cartões de estatísticas no topo da página
+         */
+        function atualizarEstatisticas() {
+            const todos = minhaFruteira.listarTudo();
+            const totalItens = todos.length;
+            const totalQtd = todos.reduce((acc, p) => acc + Number(p.quantidade), 0);
+            const totalValor = todos.reduce((acc, p) => acc + (Number(p.quantidade) * Number(p.valor)), 0);
+
+            statTotalItems.textContent = totalItens;
+            statTotalQty.textContent = totalQtd;
+            statTotalValue.textContent = formatarMoeda(totalValor);
+        }
+
+        /**
+         * Renderiza as linhas da tabela com base em um array de produtos
+         */
+        function renderizarTabela(produtosParaExibir = null) {
+            const produtos = produtosParaExibir !== null ? produtosParaExibir : minhaFruteira.listarTudo();
+            tableBody.innerHTML = '';
+
+            atualizarEstatisticas();
+
+            if (produtos.length === 0) {
+                emptyState.classList.remove('hidden');
+                searchCounter.textContent = '0 resultados';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            searchCounter.textContent = `Exibindo ${produtos.length} de ${minhaFruteira.listarTudo().length} produto(s)`;
+
+            produtos.forEach((produto) => {
+                // Descobre o índice real no array original
+                const indexReal = minhaFruteira.listarTudo().indexOf(produto);
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50/80 transition-colors group';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-6 font-medium text-slate-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>${produto.nome}</span>
+                    </td>
+                    <td class="py-3.5 px-6 text-center text-slate-600 font-medium">
+                        <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                            ${produto.quantidade} un
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-6 text-right font-semibold text-slate-700">
+                        ${formatarMoeda(produto.valor)}
+                    </td>
+                    <td class="py-3.5 px-6 text-center">
+                        <div class="flex items-center justify-center gap-2">
+                            <button 
+                                onclick="abrirModalEdicao(${indexReal})" 
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                                title="Editar produto"
+                            >
+                                <i class="fa-solid fa-pen"></i>
+                                <span>Editar</span>
+                            </button>
+                            <button 
+                                onclick="confirmarExclusao(${indexReal})" 
+                                class="inline-flex items-center justify-center w-8 h-8 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                                title="Excluir produto"
+                            >
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                tableBody.appendChild(tr);
+            });
+        }
+
+        /**
+         * Abre o Modal configurado para "Criar Novo"
+         */
+        function abrirModalCriar() {
+            modalTitle.innerHTML = `<i class="fa-solid fa-plus-circle text-emerald-600"></i> Cadastrar Produto`;
+            editIndexInput.value = "-1";
+            productForm.reset();
+            
+            productModal.classList.remove('modal-hidden');
+            setTimeout(() => inputNome.focus(), 100);
+        }
+
+        /**
+         * Abre o Modal preenchido para "Editar Produto"
+         */
+        function abrirModalEdicao(index) {
+            const produtos = minhaFruteira.listarTudo();
+            const p = produtos[index];
+            if (!p) return;
+
+            modalTitle.innerHTML = `<i class="fa-solid fa-pen-to-square text-emerald-600"></i> Editar Produto`;
+            editIndexInput.value = index;
+            inputNome.value = p.nome;
+            inputQuantidade.value = p.quantidade;
+            inputValor.value = p.valor;
+
+            productModal.classList.remove('modal-hidden');
+            setTimeout(() => inputNome.focus(), 100);
+        }
+
+        /**
+         * Fecha o Modal de formulário
+         */
+        function fecharModal() {
+            productModal.classList.add('modal-hidden');
+            productForm.reset();
+        }
+
+        /**
+         * Abre caixa modal de confirmação de exclusão
+         */
+        function confirmarExclusao(index) {
+            const produtos = minhaFruteira.listarTudo();
+            const p = produtos[index];
+            if (!p) return;
+
+            indexParaDeletar = index;
+            deleteProductName.textContent = p.nome;
+            deleteModal.classList.remove('modal-hidden');
+        }
+
+        function fecharModalDeletar() {
+            deleteModal.classList.add('modal-hidden');
+            indexParaDeletar = null;
+        }
+
+        /**
+         * Exibe uma notificação estilo Toast na tela
+         */
+        function mostrarToast(mensagem, tipo = 'sucesso') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const isSuccess = tipo === 'sucesso';
+            const bgColor = isSuccess ? 'bg-slate-900' : 'bg-rose-900';
+            const icon = isSuccess ? 'fa-circle-check text-emerald-400' : 'fa-circle-exclamation text-rose-400';
+
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm transition-all transform translate-y-2 opacity-0 pointer-events-auto border border-white/10`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} text-lg"></i>
+                <span class="font-medium">${mensagem}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Animar entrada
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Animar saída e remover
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Event Listeners
+
+        // Submit do Formulário (Salvar novo ou editar existente)
+        productForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const index = parseInt(editIndexInput.value, 10);
+            const nome = inputNome.value;
+            const quantidade = parseFloat(inputQuantidade.value);
+            const valor = parseFloat(inputValor.value);
+
+            if (index === -1) {
+                // Modo Criação
+                minhaFruteira.criarNovo(nome, quantidade, valor);
+                mostrarToast(`Produto "${nome}" cadastrado com sucesso!`);
+            } else {
+                // Modo Edição
+                minhaFruteira.editar(index, nome, quantidade, valor);
+                mostrarToast(`Produto "${nome}" atualizado com sucesso!`);
+            }
+
+            fecharModal();
+            
+            // Refiltra a tabela se houver algo escrito na busca
+            const termo = searchInput.value;
+            const resultados = minhaFruteira.buscarPorNomeOuLetra(termo);
+            renderizarTabela(resultados);
+        });
+
+        // Filtro em tempo real no campo de Busca
+        searchInput.addEventListener('input', (e) => {
+            const termo = e.target.value;
+            const resultados = minhaFruteira.buscarPorNomeOuLetra(termo);
+            renderizarTabela(resultados);
+        });
+
+        // Abertura e Fechamento do Modal de Cadastro
+        btnOpenCreate.addEventListener('click', abrirModalCriar);
+        btnCloseModal.addEventListener('click', fecharModal);
+        btnCancelModal.addEventListener('click', fecharModal);
+
+        // Ações da Exclusão
+        btnCancelDelete.addEventListener('click', fecharModalDeletar);
+        btnConfirmDelete.addEventListener('click', () => {
+            if (indexParaDeletar !== null) {
+                const removido = minhaFruteira.deletar(indexParaDeletar);
+                if (removido && removido.length > 0) {
+                    mostrarToast(`Produto "${removido[0].nome}" excluído.`, 'sucesso');
+                }
+                fecharModalDeletar();
+
+                const termo = searchInput.value;
+                const resultados = minhaFruteira.buscarPorNomeOuLetra(termo);
+                renderizarTabela(resultados);
+            }
+        });
+
+        // Fechar modais ao clicar no fundo ou apertar ESC
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                fecharModal();
+                fecharModalDeletar();
+            }
+        });
+
+        [productModal, deleteModal].forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    fecharModal();
+                    fecharModalDeletar();
+                }
+            });
+        });
+
+        // Renderização Inicial ao carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            renderizarTabela();
+        });
+    </script>
+</body>
+</html>
